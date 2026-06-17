@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f59e0b" />
+    <title>RetinaScan AI — Patient Records</title>
+    <script>
+      // Apply saved theme before paint to avoid flash
+      (function () {
+        try {
+          const t = localStorage.getItem("retinascan-theme") || "light";
+          if (t === "dark") document.documentElement.classList.add("dark");
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+
+  <body>
+    <div class="shell">
+      <!-- BACKDROP for mobile drawer -->
+      <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+      <!-- SIDEBAR -->
+      <aside class="sidebar" id="sidebar" aria-label="Patient sidebar">
+        <div class="sidebar-top">
+          <div class="brand">
+            <div class="brand-icon">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M12 2a10 10 0 100 20A10 10 0 0012 2zm0 4a6 6 0 110 12A6 6 0 0112 6zm0 2a4 4 0 100 8 4 4 0 000-8zm0 2a2 2 0 110 4 2 2 0 010-4z"
+                />
+              </svg>
+            </div>
+            <div class="brand-text">
+              <div class="brand-name">RetinaScan AI</div>
+              <div class="brand-sub">Patient Records</div>
+            </div>
+            <button
+              type="button"
+              class="sidebar-close"
+              id="sidebarCloseBtn"
+              aria-label="Close sidebar"
+            >
+              <svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </div>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Search by name or phone…"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+        <div class="sidebar-actions">
+          <button type="button" class="btn-new" id="newPatientBtn">
+            <svg viewBox="0 0 24 24" stroke-width="2">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            New Patient
+          </button>
+        </div>
+        <div class="patient-list" id="patientList"></div>
+      </aside>
+
+      <!-- MAIN -->
+      <main class="main">
+        <div class="topbar">
+          <div class="topbar-left">
+            <button
+              type="button"
+              class="hamburger"
+              id="hamburgerBtn"
+              aria-label="Open sidebar"
+              title="Open sidebar"
+            >
+              <svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+            <div class="status-dot"></div>
+            <span class="topbar-title" id="topbarTitle"
+              >Select a patient to get started</span
+            >
+            <span class="topbar-id" id="topbarId"></span>
+          </div>
+          <div class="topbar-right">
+            <button
+              type="button"
+              class="theme-toggle"
+              id="themeToggle"
+              title="Toggle theme"
+              aria-label="Toggle theme"
+            >
+              <svg
+                class="icon-sun"
+                viewBox="0 0 24 24"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2" />
+                <path d="M12 20v2" />
+                <path d="m4.93 4.93 1.41 1.41" />
+                <path d="m17.66 17.66 1.41 1.41" />
+                <path d="M2 12h2" />
+                <path d="M20 12h2" />
+                <path d="m6.34 17.66-1.41 1.41" />
+                <path d="m19.07 4.93-1.41 1.41" />
+              </svg>
+              <svg
+                class="icon-moon"
+                viewBox="0 0 24 24"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- No selection -->
+        <div class="no-selection" id="noSelection">
+          <div class="no-selection-icon">
+            <svg viewBox="0 0 24 24" stroke-width="1.5">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+          </div>
+          <h3>No patient selected</h3>
+          <p>Choose a patient from the sidebar or add a new one.</p>
+          <button type="button" class="btn-mobile-browse" id="browseBtn">
+            <svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+            Browse Patients
+          </button>
+        </div>
+
+        <!-- Patient View -->
+        <div class="patient-view" id="patientView" style="display: none">
+          <div class="pt-header">
+            <div class="pt-header-info">
+              <div class="pt-header-avatar" id="phAvatar">—</div>
+              <div>
+                <div class="pt-header-name" id="phName">—</div>
+                <div class="pt-header-meta">
+                  <span class="meta-tag" id="phAge">—</span>
+                  <span class="meta-tag" id="phGender">—</span>
+                  <span class="meta-tag" id="phPhone">—</span>
+                  <span class="meta-tag joined" id="phJoined">—</span>
+                  <span class="meta-tag last-scan" id="phLastScan">—</span>
+                </div>
+              </div>
+            </div>
+            <div class="pt-stats">
+              <div class="stat-box">
+                <div class="stat-num amber" id="stTotal">0</div>
+                <div class="stat-label">Total Scans</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num green" id="stNormal">0</div>
+                <div class="stat-label">Normal</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num red" id="stAbnormal">0</div>
+                <div class="stat-label">Abnormal</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-bar" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              class="tab-btn active"
+              id="tabOverviewBtn"
+              data-tab="overview"
+            >
+              <svg viewBox="0 0 24 24" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7" />
+                <rect x="14" y="3" width="7" height="7" />
+                <rect x="14" y="14" width="7" height="7" />
+                <rect x="3" y="14" width="7" height="7" />
+              </svg>
+              Overview
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="tab-btn"
+              id="tabScanBtn"
+              data-tab="scan"
+            >
+              <svg viewBox="0 0 24 24" stroke-width="2">
+                <path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z" />
+                <line x1="8" y1="2" x2="8" y2="18" />
+                <line x1="16" y1="6" x2="16" y2="22" />
+              </svg>
+              Scan & Chat
+            </button>
+          </div>
+
+          <div class="tab-content">
+            <!-- OVERVIEW TAB -->
+            <div class="tab-panel active" id="tabOverview" role="tabpanel">
+              <div class="overview-grid">
+                <!-- Edit Card -->
+                <div class="info-card" id="editCard" style="flex: 1">
+                  <div class="info-card-header">
+                    <span class="info-card-title">
+                      <svg viewBox="0 0 24 24" stroke-width="2">
+                        <path
+                          d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"
+                        />
+                        <path
+                          d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"
+                        />
+                      </svg>
+                      Edit Patient
+                    </span>
+                    <button type="button" class="btn-edit" id="editToggleBtn">
+                      <svg viewBox="0 0 24 24" stroke-width="2">
+                        <path
+                          d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"
+                        />
+                        <path
+                          d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"
+                        />
+                      </svg>
+                      Edit
+                    </button>
+                  </div>
+                  <div class="form-field">
+                    <label for="editPhone">Phone Number</label>
+                    <input
+                      type="tel"
+                      class="form-input"
+                      id="editPhone"
+                      disabled
+                    />
+                  </div>
+                  <div class="form-field">
+                    <label for="editDiagnosis">Diagnosis</label>
+                    <input
+                      type="text"
+                      class="form-input"
+                      id="editDiagnosis"
+                      disabled
+                    />
+                  </div>
+                  <div class="form-field">
+                    <label for="editNotes">Clinical Notes</label>
+                    <textarea
+                      class="editable-field"
+                      id="editNotes"
+                      rows="4"
+                      disabled
+                    ></textarea>
+                  </div>
+                  <div class="edit-actions" id="editActions" hidden>
+                    <button type="button" class="btn-cancel" id="editCancelBtn">
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-save"
+                      id="saveBtn"
+                      disabled
+                    >
+                      <span class="btn-spinner" aria-hidden="true"></span>
+                      <svg
+                        class="btn-icon"
+                        viewBox="0 0 24 24"
+                        stroke-width="2"
+                      >
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                      <span class="btn-label">Save Changes</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Scan History -->
+                <div class="info-card" style="flex: 3">
+                  <div class="info-card-header">
+                    <span class="info-card-title">
+                      <svg viewBox="0 0 24 24" stroke-width="2">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                      </svg>
+                      Scan History
+                    </span>
+                  </div>
+                  <div class="scan-table-wrap">
+                    <table class="scan-table">
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th>Date</th>
+                          <th>File</th>
+                          <th>Prediction</th>
+                          <th>Confidence</th>
+                          <th>Model</th>
+                        </tr>
+                      </thead>
+                      <tbody id="scanHistoryBody">
+                        <tr>
+                          <td colspan="6" class="empty-row">No scans yet</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SCAN & CHAT TAB -->
+            <div
+              class="tab-panel"
+              id="tabScan"
+              role="tabpanel"
+            >
+              <div class="scan-chat-layout">
+                <!-- Chat Panel -->
+                <div class="chat-panel">
+                  <div class="chat-panel-header">
+                    <svg viewBox="0 0 24 24" stroke-width="2">
+                      <path
+                        d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+                      />
+                    </svg>
+                    AI Chat
+                    <span class="chat-hint"
+                      >Enter to send · Shift+Enter for new line</span
+                    >
+                  </div>
+                  <div class="chat-messages" id="chatMessages">
+                    <div class="cm-wrap ai">
+                      <div class="cm-av">AI</div>
+                      <div class="cm-bubble">
+                        Hello! Upload a retinal scan or ask me anything about
+                        this patient's case. I'll analyze results and answer
+                        clinical questions.
+                      </div>
+                    </div>
+                  </div>
+                  <div class="chat-input-area">
+                    <div class="staged-thumbs" id="stagedThumbs" hidden></div>
+                    <div class="chat-input-row">
+                      <div class="chat-input-wrap">
+                        <button
+                          type="button"
+                          class="img-btn"
+                          id="uploadImgBtn"
+                          title="Upload scan"
+                          aria-label="Upload scan image"
+                        >
+                          <svg viewBox="0 0 24 24" stroke-width="1.8">
+                            <rect x="3" y="3" width="18" height="18" rx="2" />
+                            <circle cx="8.5" cy="8.5" r="1.5" />
+                            <polyline points="21 15 16 10 5 21" />
+                          </svg>
+                        </button>
+                        <textarea
+                          class="chat-textarea"
+                          id="chatInput"
+                          rows="1"
+                          placeholder="Ask about this patient's scan…"
+                        ></textarea>
+                      </div>
+                      <button
+                        type="button"
+                        class="send-btn"
+                        id="chatSendBtn"
+                        disabled
+                        aria-label="Send message"
+                      >
+                        <svg viewBox="0 0 24 24" stroke-width="2">
+                          <line x1="22" y1="2" x2="11" y2="13" />
+                          <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                        </svg>
+                      </button>
+                    </div>
+                    <input
+                      type="file"
+                      id="fileInput"
+                      accept="image/*"
+                      multiple
+                      style="display: none"
+                    />
+                  </div>
+                </div>
+
+                <!-- Latest Scan Panel -->
+                <div class="chat-panel">
+                  <div class="chat-panel-header">
+                    <svg viewBox="0 0 24 24" stroke-width="2">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    Latest Scan Result
+                  </div>
+                  <div id="latestScanDisplay" class="latest-empty">
+                    No scan analyzed yet for this session.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- NEW PATIENT MODAL -->
+    <div
+      class="modal-overlay"
+      id="newPatientModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="newPatientTitle"
+    >
+      <div class="modal">
+        <div class="modal-title" id="newPatientTitle">Register New Patient</div>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="npName">Full Name *</label>
+            <input
+              type="text"
+              class="form-input"
+              id="npName"
+              placeholder="e.g. John Smith"
+              autocomplete="off"
+            />
+          </div>
+          <div class="form-field">
+            <label for="npPhone">Phone *</label>
+            <input
+              type="tel"
+              class="form-input"
+              id="npPhone"
+              placeholder="e.g. +20 100 123 4567"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="npAge">Age</label>
+            <input
+              type="number"
+              class="form-input"
+              id="npAge"
+              placeholder="e.g. 25"
+              min="1"
+              max="120"
+            />
+          </div>
+          <div class="form-field">
+            <label for="npGender">Gender</label>
+            <select class="form-input" id="npGender">
+              <option value="">Select…</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="npDiagnosis">Initial Diagnosis</label>
+          <input
+            type="text"
+            class="form-input"
+            id="npDiagnosis"
+            placeholder="e.g. Suspected DME"
+          />
+        </div>
+        <div class="form-field">
+          <label for="npNotes">Clinical Notes</label>
+          <textarea
+            class="form-input editable-field"
+            id="npNotes"
+            rows="3"
+            placeholder="Initial observations…"
+          ></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" id="npCancelBtn">
+            Cancel
+          </button>
+          <button type="button" class="btn-save" id="npCreateBtn">
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span class="btn-label">Register</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="modal-overlay"
+      id="patientScanModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="patientScanModal"
+    >
+      <div class="modal">
+        <div style="position: relative">
+          <button
+            type="button"
+            style="
+              position: absolute;
+              top: 10px;
+              right: 10px;
+              padding: 8px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+            "
+            class="btn-cancel"
+            id="closePatientScanModal"
+          >
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+
+          <div class="modal-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST REGION -->
+    <div
+      class="toast-region"
+      id="toastRegion"
+      role="region"
+      aria-label="Notifications"
+      aria-live="polite"
+      aria-atomic="false"
+    ></div>
+
+    <!-- CONFIRM DIALOG -->
+    <div
+      class="modal-overlay"
+      id="confirmModal"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirmTitle"
+      aria-describedby="confirmMessage"
+    >
+      <div class="modal confirm-modal">
+        <div class="confirm-icon" id="confirmIcon">
+          <svg viewBox="0 0 24 24" stroke-width="2">
+            <path
+              d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+            />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+        </div>
+        <div class="modal-title" id="confirmTitle">Are you sure?</div>
+        <p class="confirm-message" id="confirmMessage">
+          This action cannot be undone.
+        </p>
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" id="confirmCancelBtn">
+            Cancel
+          </button>
+          <button type="button" class="btn-save btn-danger" id="confirmOkBtn">
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span class="btn-label">Confirm</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
